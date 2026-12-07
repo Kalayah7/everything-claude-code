@@ -1,0 +1,50 @@
+[
+  {
+    "book": "1-large-print-christmas-word-search",
+    "title": "Large Print Christmas Word Search for Adults & Seniors",
+    "subtitle": "50 Festive Holiday Puzzles with Big, Easy-to-Read Letters",
+    "pages": 66,
+    "trim": "8.5 x 11 in",
+    "bleed_interior": "No bleed",
+    "paper": "White, black & white interior",
+    "cover_finish": "Matte (or Glossy)",
+    "spine_width_in": 0.1486,
+    "cover_size_in": "17.3986 x 11.25"
+  },
+  {
+    "book": "2-christmas-sudoku-large-print",
+    "title": "Christmas Sudoku Large Print",
+    "subtitle": "100 Easy to Hard Holiday Puzzles for Adults & Seniors",
+    "pages": 70,
+    "trim": "8.5 x 11 in",
+    "bleed_interior": "No bleed",
+    "paper": "White, black & white interior",
+    "cover_finish": "Matte (or Glossy)",
+    "spine_width_in": 0.1576,
+    "cover_size_in": "17.4076 x 11.25"
+  },
+  {
+    "book": "3-christmas-activity-book-kids-4-8",
+    "title": "Christmas Activity Book for Kids Ages 4-8",
+    "subtitle": "Mazes, Coloring, Word Search, Counting, Tracing & More",
+    "pages": 54,
+    "trim": "8.5 x 11 in",
+    "bleed_interior": "No bleed",
+    "paper": "White, black & white interior",
+    "cover_finish": "Matte (or Glossy)",
+    "spine_width_in": 0.1216,
+    "cover_size_in": "17.3716 x 11.25"
+  },
+  {
+    "book": "4-family-christmas-memory-book",
+    "title": "Our Family Christmas Memory Book",
+    "subtitle": "A 10-Year Keepsake Journal to Record Traditions, Gifts, Recipes & Memories",
+    "pages": 48,
+    "trim": "8.5 x 11 in",
+    "bleed_interior": "No bleed",
+    "paper": "White, black & white interior",
+    "cover_finish": "Matte (or Glossy)",
+    "spine_width_in": 0.1081,
+    "cover_size_in": "17.3581 x 11.25"
+  }
+]
