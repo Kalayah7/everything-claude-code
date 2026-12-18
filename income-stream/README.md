@@ -15,6 +15,9 @@ You make each file once and can sell it forever. You never show your face or tal
 
 ## The honest math
 
+**Premium products change the math:** at $39 you keep about $35 a sale, so **$1,000 a month is about 29 sales, roughly 1 a day.**
+
+
 - Typical price: **$12** per download. After Etsy's fees (about 6.5% transaction + about 3% + $0.25 payment processing + $0.20 listing) you keep about **$10.40**.
 - **$1,000 a month is about 96 sales a month, or roughly 3 a day.**
 - Shops that get there usually have **40–100+ listings** and took **3–9 months**. Many shops never get there.
@@ -41,11 +44,11 @@ You make each file once and can sell it forever. You never show your face or tal
 
 **Weeks 2–4: I build about 4 products a week, and you upload them (about 20 min a week)**
 Planned product list (all in the "money & life admin" niche, which sells well all year and peaks in January):
-1. ✅ Budget & Debt Freedom Planner (spreadsheet)
-2. Paycheck-to-Paycheck Budget (biweekly budget spreadsheet)
+1. ✅ Budget & Debt Freedom Planner, $12.99 (`product-01-budget-planner/`)
+2. ✅ **Bookkeeping & Tax System, $39, in 4 versions** (`product-02-bookkeeping-tax-system/`; see its LISTINGS.md). **Highest priority: tax season.**
+3. Paycheck-to-Paycheck Budget (biweekly budget spreadsheet)
 3. Sinking Funds Tracker (spreadsheet + printable PDF)
 4. Wedding Budget Planner (spreadsheet)
-5. Small Business Income & Expense Tracker (spreadsheet; a strong seller)
 6. Rental Property Tracker for landlords (spreadsheet)
 7. Savings Challenge Printables, 6-pack (PDF)
 8. Meal Plan + Grocery Budget (spreadsheet + PDF)
