@@ -7,12 +7,12 @@
     "contactEmail": "",
     "phone": "",
     "postalAddress": "",
-    "serviceArea": "",
+    "serviceArea": "Houston, TX",
     "intakeFormUrl": "",
     "bookingUrl": ""
   },
   "goal": {
-    "monthlyNetTarget": 2000,
+    "monthlyNetTarget": 1000,
     "currency": "USD",
     "definition": "Verified money received in one calendar month, minus payment fees, refunds and business expenses."
   },
@@ -44,7 +44,7 @@
     "fromName": "",
     "fromEmail": "",
     "replyTo": "",
-    "timezone": "America/New_York",
+    "timezone": "America/Chicago",
     "sendWindow": { "days": [1, 2, 3, 4, 5], "startHour": 9, "endHour": 16 },
     "maxPerDay": 40,
     "warmup": [10, 20, 30],
