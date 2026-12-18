@@ -1,0 +1,42 @@
+{
+  "_note": "EXAMPLE numbers only. Copy to my-profile.json (git-ignored) with `node scripts/advisor.js init` and replace every value with your own. All money amounts are monthly unless the field name says otherwise.",
+  "asOf": "2026-12-18",
+  "household": {
+    "age": 30,
+    "dependents": 0,
+    "earners": 1,
+    "incomeStability": "stable"
+  },
+  "income": {
+    "monthlyGross": 6000,
+    "monthlyNet": 4400
+  },
+  "expenses": {
+    "essential": 2500,
+    "discretionary": 800
+  },
+  "debts": [
+    { "name": "Credit card", "balance": 4200, "apr": 0.2499, "minPayment": 120 },
+    { "name": "Car loan", "balance": 11000, "apr": 0.069, "minPayment": 310 },
+    { "name": "Student loan", "balance": 18000, "apr": 0.045, "minPayment": 190 }
+  ],
+  "assets": {
+    "emergencyCash": 1200,
+    "retirement": 9000,
+    "taxable": 0
+  },
+  "retirement": {
+    "employerMatchPercent": 0.04,
+    "currentContributionPercent": 0.02,
+    "hsaEligible": false
+  },
+  "goals": [
+    { "name": "House down payment", "target": 25000, "saved": 1500, "targetDate": "2030-06-01", "priority": 1 },
+    { "name": "Vacation", "target": 3000, "saved": 0, "targetDate": "2027-08-01", "priority": 2 }
+  ],
+  "preferences": {
+    "debtStrategy": "avalanche",
+    "expectedReturn": 0.05,
+    "retirementAge": 65
+  }
+}
