@@ -107,6 +107,7 @@ everything-claude-code/
 |   |-- trading-*.md         # Trading agent build team (see "Trading Agent Team" below)
 |   |-- company-*.md         # AI company team (see "AI Company" below)
 |   |-- studio-*.md          # Faith studio team (see "Faith Studio" below)
+|   |-- financial-advisor.md, finance-*.md  # Personal financial advisor team (see "Financial Advisor" below)
 |
 |-- skills/           # Workflow definitions and domain knowledge
 |   |-- coding-standards/           # Language best practices
@@ -121,6 +122,7 @@ everything-claude-code/
 |   |-- trading-agent-development/  # Guardrails for building trading bots
 |   |-- ai-company-operations/      # Operating rules for the AI company agents
 |   |-- faith-studio-operations/    # Operating rules for the faith studio agents
+|   |-- personal-finance-advising/  # Rules for the financial advisor agents
 |
 |-- commands/         # Slash commands for quick execution
 |   |-- tdd.md              # /tdd - Test-driven development
@@ -136,6 +138,7 @@ everything-claude-code/
 |   |-- trading-team.md     # /trading-team - Run the trading agent build team
 |   |-- company.md          # /company - Run the AI company
 |   |-- studio.md           # /studio - Run the faith studio
+|   |-- advisor.md          # /advisor - Run your personal financial advisor
 |
 |-- rules/            # Always-follow guidelines (copy to ~/.claude/rules/)
 |   |-- security.md         # Mandatory security checks
@@ -178,6 +181,7 @@ everything-claude-code/
 |   |-- trading-agent/      # Starter trading bot (backtester, risk manager, paper broker)
 |   |-- ai-company/         # AI company workspace (plan, site, playbooks, revenue tracker)
 |   |-- faith-studio/       # Faith studio workspace (journals, PDF builder, plan, revenue tracker)
+|   |-- financial-advisor/  # Planning engine: budget, debt payoff, goals, retirement, check-ins
 |
 |-- mcp-configs/      # MCP server configurations
 |   |-- mcp-servers.json    # GitHub, Supabase, Vercel, Railway, etc.
@@ -268,6 +272,32 @@ sheet. Scripture is looked up from a public-domain Bible by reference, never typ
 product, a 30-day journal, is included. The founder's steps are in
 [`FOUNDER-TODO.md`](examples/faith-studio/FOUNDER-TODO.md), and the honest odds are in the
 [business plan](examples/faith-studio/plan/business-plan.md).
+
+---
+
+## Financial Advisor
+
+A personal financial advisor team that learns your numbers and goals, builds a
+month-by-month plan to reach them, and checks your progress. Run it with:
+
+```
+/advisor start "Pay off my credit cards and save $25k for a house by 2030"
+/advisor checkin
+```
+
+| Agent | Role |
+|-------|------|
+| `financial-advisor` | Lead: intake, profile, plan, monthly check-ins |
+| `finance-debt-coach` | Payoff order, rate cuts, balance transfers and consolidation, done honestly |
+| `finance-investment-guide` | Which account first, retirement limits, low-cost index allocations |
+| `finance-plan-reviewer` | Checks every plan before you see it; can block |
+
+The numbers come from a tested, dependency-free engine in `examples/financial-advisor/`
+(`node scripts/advisor.js plan`). It follows a standard order: starter emergency fund,
+employer match, high-interest debt, full emergency fund, goals, then retirement. For each
+milestone it gives a date, and for each goal that is behind it shows what would close the gap.
+Your profile and check-ins are git-ignored. Educational planning, not tax, legal, or
+individualized investment advice.
 
 ---
 

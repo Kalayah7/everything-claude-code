@@ -1,0 +1,29 @@
+{
+  "_note": "expectedReturn is an after-inflation (real) annual return, so projections are in today's dollars. Planning thresholds and US tax-advantaged account limits. Limits are for tax year 2026. Check irs.gov each January and update them.",
+  "limitsYear": 2026,
+  "limits": {
+    "employee401k": 24500,
+    "catchUp401kAge50": 8000,
+    "ira": 7500,
+    "catchUpIraAge50": 1100,
+    "hsaSelf": 4400,
+    "hsaFamily": 8750
+  },
+  "thresholds": {
+    "highInterestApr": 0.08,
+    "starterEmergencyMonths": 1,
+    "emergencyMonthsStable": 3,
+    "emergencyMonthsVariable": 6,
+    "retirementTargetPercentOfGross": 0.15,
+    "debtToIncomeWarn": 0.36,
+    "safeWithdrawalRate": 0.04,
+    "shortTermGoalYears": 3,
+    "maxSimulationMonths": 600
+  },
+  "defaults": {
+    "expectedReturn": 0.05,
+    "cashYield": 0,
+    "debtStrategy": "avalanche",
+    "retirementAge": 65
+  }
+}
