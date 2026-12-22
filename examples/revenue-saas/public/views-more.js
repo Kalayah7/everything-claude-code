@@ -123,8 +123,46 @@ export async function invoices(root, rerender) {
         : emptyRow(6, 'No invoices yet.'))))));
 }
 
+const dollars = cents => `$${(cents / 100).toFixed(cents % 100 ? 2 : 0)}`;
+
+// One plan card. Shows the promo price when a code applies to this plan.
+function planCard(p, current) {
+  const q = p.quote;
+  const limit = n => (n >= 1000000 ? 'Unlimited' : n.toLocaleString());
+  return h('div', { class: `card plan${p.id === current ? ' current' : ''}` },
+    h('h2', {}, p.name),
+    q.promo_applies
+      ? h('div', {},
+        h('div', { class: 'price' }, h('s', { class: 'muted' }, dollars(q.list_cents)), ' ', dollars(q.promo_price_cents),
+          h('span', { class: 'per' }, ' /month')),
+        h('p', { class: 'promo-note' }, `For your first ${q.promo_months === 1 ? 'month' : `${q.promo_months} months`}, `
+          + `then ${dollars(q.list_cents)}. You save ${dollars(q.total_savings_cents)}`
+          + (q.days_free_equivalent ? ` (about ${q.days_free_equivalent} days free).` : '.')))
+      : h('div', { class: 'price' }, dollars(q.list_cents), h('span', { class: 'per' }, ' /month')),
+    h('ul', { class: 'features' },
+      h('li', {}, `${limit(p.contacts)} contacts`),
+      h('li', {}, `${limit(p.invoices_per_month)} invoices a month`),
+      h('li', {}, 'Lead form, pipeline, follow-ups, invoices'),
+      p.feature_names.map(name => h('li', {}, name))),
+    p.id === current ? h('span', { class: 'badge paid' }, 'Current plan')
+      : p.upgrade_url ? h('a', { class: 'button primary', href: p.upgrade_url }, `Switch to ${p.name}`)
+        : p.price_cents ? h('span', { class: 'muted' }, 'Checkout is not set up on this server yet.') : null);
+}
+
+function readPromo() {
+  try { return sessionStorage.getItem('rp_promo') || ''; } catch { return ''; }
+}
+function writePromo(code) {
+  try { sessionStorage.setItem('rp_promo', code); } catch { /* storage blocked */ }
+}
+
 export async function settings(root, rerender) {
-  const billing = await api('GET', '/api/billing');
+  const code = readPromo();
+  const billing = await api('GET', `/api/billing${code ? `?promo=${encodeURIComponent(code)}` : ''}`);
+  if (billing.promo_error) {
+    toast(billing.promo_error, true);
+    writePromo('');
+  }
   const { org } = state.me;
   const formUrl = `${location.origin}/f/${org.form_key}`;
   const embed = `<iframe src="${formUrl}" title="Contact ${org.name}" width="100%" height="640" style="border:0"></iframe>`;
@@ -158,11 +196,14 @@ export async function settings(root, rerender) {
         h('div', { class: 'stack', style: 'max-width:420px;margin-bottom:16px' },
           meter('Contacts', billing.usage.contacts, current.contacts),
           meter('Invoices this month', billing.usage.invoices_this_month, current.invoices_per_month)),
-        h('div', { class: 'plans' }, billing.plans.map(p => h('div', { class: `card plan${p.id === billing.current ? ' current' : ''}` },
-          h('h2', {}, p.name),
-          h('div', { class: 'kpi' }, h('div', { class: 'value' }, p.price_cents ? `$${p.price_cents / 100}` : '$0'), h('div', { class: 'sub' }, 'per month')),
-          h('p', { class: 'muted', style: 'margin-top:10px' }, `${limitText(p.contacts)} contacts`, h('br'), `${limitText(p.invoices_per_month)} invoices a month`),
-          p.id === billing.current ? h('span', { class: 'badge paid' }, 'Current plan')
-            : p.upgrade_url ? h('a', { class: 'button primary', href: p.upgrade_url }, `Upgrade to ${p.name}`)
-              : p.price_cents ? h('span', { class: 'muted' }, 'Checkout is not set up on this server yet.') : null))))));
+        form({ class: 'row promo-form' }, async values => {
+          writePromo(values.code.trim());
+          await rerender();
+        },
+          h('label', { class: 'grow' }, 'Promo code', h('input', { name: 'code', value: billing.promo ? billing.promo.code : '',
+            placeholder: 'WEEKFREE', autocapitalize: 'characters', maxlength: 32 })),
+          h('button', { type: 'submit' }, 'Apply')),
+        billing.promo ? h('p', { class: 'ok' }, `${billing.promo.code}: ${billing.promo.label}`
+          + (billing.promo.ends ? ` (ends ${billing.promo.ends})` : '')) : null,
+        h('div', { class: 'plans' }, billing.plans.map(p => planCard(p, billing.current))))));
 }

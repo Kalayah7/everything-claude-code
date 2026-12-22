@@ -11,12 +11,14 @@ function money(cents, currency) {
   }
 }
 
-const page = (title, body) => `<!doctype html>
+const POWERED_BY = '<p class="powered muted">Powered by <a href="/" target="_blank" rel="noopener">RevPilot</a></p>';
+
+const page = (title, body, branded = false) => `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${e(title)}</title><link rel="stylesheet" href="/styles.css"></head>
-<body class="public"><main class="public-card">${body}</main></body></html>`;
+<body class="public"><main class="public-card">${body}${branded ? POWERED_BY : ''}</main></body></html>`;
 
-function leadFormPage(org, { error = '', values = {} } = {}) {
+function leadFormPage(org, { error = '', values = {}, branded = false } = {}) {
   const field = (name, label, type = 'text', extra = '') =>
     `<label>${label}<input type="${type}" name="${name}" value="${e(values[name])}" ${extra}></label>`;
   return page(`Contact ${org.name}`, `
@@ -31,14 +33,14 @@ function leadFormPage(org, { error = '', values = {} } = {}) {
       <label>How can we help?<textarea name="message" rows="4" maxlength="2000">${e(values.message)}</textarea></label>
       <label class="hp" aria-hidden="true">Leave this empty<input type="text" name="website" tabindex="-1" autocomplete="off"></label>
       <button type="submit" class="primary">Send</button>
-    </form>`);
+    </form>`, branded);
 }
 
-const leadThanksPage = org => page('Thank you', `
+const leadThanksPage = (org, branded = false) => page('Thank you', `
     <h1>Thank you</h1>
-    <p>${e(org.name)} has your message and will reply soon.</p>`);
+    <p>${e(org.name)} has your message and will reply soon.</p>`, branded);
 
-function invoicePage(org, invoice, contact) {
+function invoicePage(org, invoice, contact, branded = false) {
   const rows = invoice.items.map(item => `
       <tr><td>${e(item.description)}</td><td class="num">${e(item.quantity)}</td>
       <td class="num">${e(money(item.unit_cents, org.currency))}</td>
@@ -57,7 +59,7 @@ function invoicePage(org, invoice, contact) {
       <tfoot><tr><th colspan="3">Total</th><th class="num">${e(money(invoice.total_cents, org.currency))}</th></tr></tfoot>
     </table></div>
     ${payable ? `<p><a class="button primary" href="${e(org.payment_url)}" rel="noopener">Pay ${e(money(invoice.total_cents, org.currency))}</a></p>` : ''}
-    ${invoice.status === 'paid' ? '<p class="ok">Paid. Thank you.</p>' : ''}`);
+    ${invoice.status === 'paid' ? '<p class="ok">Paid. Thank you.</p>' : ''}`, branded);
 }
 
 const notFoundPage = () => page('Not found', '<h1>Not found</h1><p>This link is not valid any more.</p>');

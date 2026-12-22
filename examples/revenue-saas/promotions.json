@@ -1,0 +1,16 @@
+[
+  {
+    "code": "WEEKFREE",
+    "label": "First week free",
+    "percent_off": 25,
+    "duration_months": 1
+  },
+  {
+    "code": "LAUNCH40",
+    "label": "Launch special: 40% off your first 2 months",
+    "percent_off": 40,
+    "duration_months": 2,
+    "plans": ["growth", "pro"],
+    "ends": "2027-03-31"
+  }
+]

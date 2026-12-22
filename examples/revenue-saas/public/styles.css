@@ -162,3 +162,14 @@ body.public { padding: 24px 16px; }
   .public-card { border: 0; }
   .button { display: none; }
 }
+
+/* Plans and promos */
+.price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; font-size: 1.7rem; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.price s { font-size: 1.05rem; font-weight: 500; }
+.price .per { font-size: 0.85rem; font-weight: 500; color: var(--muted); }
+.promo-note { font-size: 0.85rem; color: var(--ok); margin: 4px 0 0; }
+.features { margin: 12px 0 14px; padding-left: 18px; font-size: 0.88rem; display: grid; gap: 4px; }
+.promo-form { align-items: end; max-width: 420px; margin-bottom: 8px; }
+.locked { border: 1px dashed var(--line); border-radius: 8px; padding: 16px; text-align: center; }
+.locked p { color: var(--muted); }
+.powered { margin: 20px 0 0; font-size: 0.8rem; text-align: center; }

@@ -12,7 +12,7 @@ const root = '../../examples/revenue-saas';
 const { openDb } = require(`${root}/src/db`);
 const { createApp } = require(`${root}/src/app`);
 const { computeMetrics, nextActions } = require(`${root}/src/insights`);
-const { verifyStripeSignature } = require(`${root}/src/billing`);
+const { verifyStripeSignature, loadPromotions, quote, PLANS } = require(`${root}/src/billing`);
 const { hashPassword, verifyPassword } = require(`${root}/src/auth`);
 const { seedDemo } = require(`${root}/src/seed`);
 
@@ -138,8 +138,46 @@ async function runTests() {
     assert.strictEqual(verifyStripeSignature(payload, '', WEBHOOK_SECRET, 1000), false);
   });
 
+  console.log('\nPricing and promos:');
+  await t('promo codes are checked, upper-cased and default to all paid plans for one month', () => {
+    const promos = loadPromotions([{ code: 'weekfree', percent_off: 25, label: 'First week free' }]);
+    assert.deepStrictEqual(Object.keys(promos), ['WEEKFREE']);
+    assert.deepStrictEqual(promos.WEEKFREE.plans, ['starter', 'growth', 'pro']);
+    assert.strictEqual(promos.WEEKFREE.duration_months, 1);
+    assert.throws(() => loadPromotions([{ code: 'X', percent_off: 10 }]), /3 to 32/);
+    assert.throws(() => loadPromotions([{ code: 'ABC', percent_off: 0 }]), /percent_off/);
+    assert.throws(() => loadPromotions([{ code: 'ABC', percent_off: 10, plans: ['free'] }]), /paid plans/);
+    assert.throws(() => loadPromotions([{ code: 'ABC', percent_off: 10 }, { code: 'abc', percent_off: 5 }]), /twice/);
+    assert.throws(() => loadPromotions([{ code: 'ABC', percent_off: 10, ends: 'soon' }]), /date/);
+  });
+  await t('a promo that would price a plan below its floor is refused', () => {
+    assert.throws(() => loadPromotions([{ code: 'HALF', percent_off: 50 }]), /below its floor/);
+    assert.doesNotThrow(() => loadPromotions([{ code: 'HALF', percent_off: 49, plans: ['growth', 'pro'] }]));
+  });
+  await t('the shipped promotions.json is valid', () => {
+    const promos = require(`${root}/src/billing`).loadPromotionsFile(require('path').join(__dirname, root, 'promotions.json'));
+    assert.ok(promos.WEEKFREE && promos.WEEKFREE.percent_off === 25);
+  });
+  await t('quote shows promo price, months, savings and the days-free equivalent', () => {
+    const promo = loadPromotions([{ code: 'WEEKFREE', percent_off: 25, plans: ['starter', 'growth'] }]).WEEKFREE;
+    assert.deepStrictEqual(quote(PLANS.growth, promo), {
+      list_cents: 7900, promo_applies: true, promo_price_cents: 5925, promo_months: 1, total_savings_cents: 1975, days_free_equivalent: 7
+    });
+    assert.strictEqual(quote(PLANS.pro, promo).promo_applies, false);
+    assert.strictEqual(quote(PLANS.pro, promo).promo_price_cents, 19900);
+    const two = loadPromotions([{ code: 'LAUNCH40', percent_off: 40, duration_months: 2, plans: ['pro'] }]).LAUNCH40;
+    assert.strictEqual(quote(PLANS.pro, two).total_savings_cents, 7960 * 2);
+  });
+
   const db = openDb(':memory:');
-  const config = { stripeWebhookSecret: WEBHOOK_SECRET, stripeLinkGrowth: 'https://buy.stripe.com/test_growth', logErrors: false };
+  const config = {
+    stripeWebhookSecret: WEBHOOK_SECRET, stripeLinkGrowth: 'https://buy.stripe.com/test_growth', logErrors: false,
+    promotions: loadPromotions([
+      { code: 'WEEKFREE', percent_off: 25, label: 'First week free' },
+      { code: 'PROONLY', percent_off: 20, plans: ['pro'] },
+      { code: 'OLD', percent_off: 10, ends: '2020-01-01' }
+    ])
+  };
   const server = http.createServer(createApp({ db, config }));
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   const base = `http://127.0.0.1:${server.address().port}`;
@@ -186,6 +224,9 @@ async function runTests() {
     assert.strictEqual((await a.post('/api/contacts', 'name=x', { 'Content-Type': 'application/x-www-form-urlencoded' })).status, 415);
     assert.strictEqual((await a.post('/api/contacts', { name: 'x' }, { Origin: 'https://evil.example' })).status, 403);
   });
+
+  // The selling tests use the full dashboard, so this workspace is on Growth. Free-plan limits are tested further down.
+  db.prepare("UPDATE orgs SET plan = 'growth' WHERE id = (SELECT org_id FROM users WHERE email = 'ann@alpha.co')").run();
 
   console.log('\nSelling workflow:');
   let contact, deal, invoice;
@@ -265,6 +306,7 @@ async function runTests() {
   console.log('\nTenant isolation:');
   await t('one workspace cannot read, change, delete or link another workspace\'s records', async () => {
     await b.post('/api/signup', { org_name: 'Beta Co', name: 'Bo', email: 'bo@beta.co', password: 'beta-password' });
+    db.prepare("UPDATE orgs SET plan = 'starter' WHERE id = (SELECT org_id FROM users WHERE email = 'bo@beta.co')").run();
     assert.deepStrictEqual((await b.get('/api/contacts')).json.items, []);
     assert.deepStrictEqual((await b.get('/api/invoices')).json.items, []);
     assert.strictEqual((await b.patch(`/api/contacts/${contact.id}`, { name: 'Hacked' })).status, 404);
@@ -310,7 +352,7 @@ async function runTests() {
   await t('free plan stops at its contact limit with a clear message', async () => {
     db.prepare('UPDATE orgs SET plan = ? WHERE id = ?').run('free', orgB.id);
     const insert = db.prepare("INSERT INTO contacts (id, org_id, name, created_at) VALUES (?, ?, 'Filler', ?)");
-    for (let i = 0; i < 48; i++) insert.run(crypto.randomUUID(), orgB.id, new Date().toISOString());
+    for (let i = 0; i < 23; i++) insert.run(crypto.randomUUID(), orgB.id, new Date().toISOString());
     const res = await b.post('/api/contacts', { name: 'One too many' });
     assert.strictEqual(res.status, 402);
     assert.match(res.json.error, /Upgrade/);
@@ -318,10 +360,52 @@ async function runTests() {
   await t('billing summary shows usage and an upgrade link tagged with the workspace', async () => {
     const res = (await b.get('/api/billing')).json;
     assert.strictEqual(res.current, 'free');
-    assert.strictEqual(res.usage.contacts, 50);
+    assert.strictEqual(res.usage.contacts, 25);
     const growth = res.plans.find(p => p.id === 'growth');
     assert.strictEqual(growth.upgrade_url, `https://buy.stripe.com/test_growth?client_reference_id=${orgB.id}`);
-    assert.strictEqual(res.plans.find(p => p.id === 'scale').upgrade_url, null);
+    assert.strictEqual(res.plans.find(p => p.id === 'pro').upgrade_url, null);
+    assert.ok(res.plans.every(p => p.floor_cents === undefined), 'floor prices must not be sent to customers');
+    assert.strictEqual(res.promo, null);
+  });
+  await t('a valid promo adds the code to checkout links only for the plans it covers', async () => {
+    const res = (await b.get('/api/billing?promo=weekfree')).json;
+    assert.strictEqual(res.promo.code, 'WEEKFREE');
+    const growth = res.plans.find(p => p.id === 'growth');
+    assert.strictEqual(growth.quote.promo_price_cents, 5925);
+    assert.strictEqual(growth.upgrade_url,
+      `https://buy.stripe.com/test_growth?client_reference_id=${orgB.id}&prefilled_promo_code=WEEKFREE`);
+    const proOnly = (await b.get('/api/billing?promo=PROONLY')).json;
+    assert.strictEqual(proOnly.plans.find(p => p.id === 'growth').upgrade_url,
+      `https://buy.stripe.com/test_growth?client_reference_id=${orgB.id}`);
+    assert.strictEqual(proOnly.plans.find(p => p.id === 'pro').quote.promo_applies, true);
+  });
+  await t('unknown and expired promo codes explain themselves without breaking the page', async () => {
+    const bad = (await b.get('/api/billing?promo=NOPE')).json;
+    assert.match(bad.promo_error, /not a valid promo code/);
+    assert.strictEqual(bad.plans.length, 4);
+    assert.match((await b.get('/api/billing?promo=OLD')).json.promo_error, /ended on 2020-01-01/);
+  });
+  await t('public pricing works without logging in and has no checkout links', async () => {
+    const res = (await anon.get('/api/pricing?promo=WEEKFREE')).json;
+    assert.strictEqual(res.promo.label, 'First week free');
+    assert.strictEqual(res.current, null);
+    assert.ok(res.plans.every(p => p.upgrade_url === null));
+  });
+  await t('the free plan locks paid features on the server and teases how many actions are waiting', async () => {
+    const dash = (await b.get('/api/dashboard')).json;
+    assert.strictEqual(dash.plan, 'free');
+    assert.deepStrictEqual(dash.actions, []);
+    assert.ok(dash.locked_action_count > 0);
+    assert.deepStrictEqual(dash.locked, { forecast: 'Growth', source_report: 'Growth', next_actions: 'Starter' });
+    assert.strictEqual(dash.metrics.weighted_forecast_cents, null);
+    assert.strictEqual(dash.metrics.lead_sources, null);
+    assert.ok(dash.metrics.booked_this_month_cents !== null, 'basic numbers stay visible');
+  });
+  await t('lower plans show "Powered by RevPilot" on the lead form; Pro removes it', async () => {
+    assert.ok((await anon.get(`/f/${formKey}`)).text.includes('Powered by'));
+    db.prepare("UPDATE orgs SET plan = 'pro' WHERE id = ?").run(orgB.id);
+    assert.ok(!(await anon.get(`/f/${formKey}`)).text.includes('Powered by'));
+    db.prepare("UPDATE orgs SET plan = 'free' WHERE id = ?").run(orgB.id);
   });
   const webhook = (event, secret = WEBHOOK_SECRET) => {
     const payload = JSON.stringify(event);
@@ -341,6 +425,13 @@ async function runTests() {
     assert.strictEqual((await b.post('/api/contacts', { name: 'Now allowed' })).status, 201);
     await webhook({ type: 'customer.subscription.deleted', data: { object: { customer: 'cus_1' } } });
     assert.strictEqual((await b.get('/api/me')).json.org.plan, 'free');
+  });
+  await t('checkouts for the old "scale" plan name become Pro', async () => {
+    const old = JSON.parse(JSON.stringify(checkout));
+    old.data.object.metadata.plan = 'scale';
+    await webhook(old);
+    assert.strictEqual((await b.get('/api/me')).json.org.plan, 'pro');
+    await webhook({ type: 'customer.subscription.deleted', data: { object: { customer: 'cus_1' } } });
   });
 
   console.log('\nServer:');

@@ -9,6 +9,12 @@ const ROUTES = [
 ];
 const app = document.getElementById('app');
 
+// Promo links look like https://your-site/?promo=WEEKFREE. Keep the code for the plan page.
+const promoFromLink = new URLSearchParams(location.search).get('promo');
+if (promoFromLink) {
+  try { sessionStorage.setItem('rp_promo', promoFromLink); } catch { /* storage blocked */ }
+}
+
 function authScreen(mode = 'signup') {
   const signup = mode === 'signup';
   app.replaceChildren(h('div', { class: 'auth' },
@@ -22,7 +28,8 @@ function authScreen(mode = 'signup') {
         h('li', {}, 'Invoice won work and chase what is overdue'))),
     h('section', { class: 'panel' },
       h('h1', {}, signup ? 'Create your workspace' : 'Log in'),
-      h('p', { class: 'muted' }, signup ? 'Free for up to 50 contacts. No card needed.' : 'Welcome back.'),
+      h('p', { class: 'muted' }, signup ? 'Free for up to 25 contacts. No card needed.' : 'Welcome back.'),
+      signup && promoBanner(),
       form({ class: 'stack' }, async values => {
         const ok = await attempt(() => api('POST', signup ? '/api/signup' : '/api/login', values));
         if (ok) boot();
@@ -35,6 +42,17 @@ function authScreen(mode = 'signup') {
         h('button', { type: 'submit', class: 'primary' }, signup ? 'Create workspace' : 'Log in')),
       h('p', { style: 'margin-top:16px' }, signup ? 'Already have an account? ' : 'New here? ',
         h('button', { class: 'link', onclick: () => authScreen(signup ? 'login' : 'signup') }, signup ? 'Log in' : 'Create a workspace')))));
+}
+
+// On the signup screen, confirm a promo link worked before the visitor commits.
+function promoBanner() {
+  const el = h('p', { class: 'ok', hidden: true });
+  if (promoFromLink) {
+    api('GET', `/api/pricing?promo=${encodeURIComponent(promoFromLink)}`).then(res => {
+      if (res.promo) { el.textContent = `Promo ${res.promo.code} saved: ${res.promo.label}. Use it when you pick a plan.`; el.hidden = false; }
+    }).catch(() => {});
+  }
+  return el;
 }
 
 async function render() {

@@ -12,6 +12,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { openDb } = require('./src/db');
 const { createApp } = require('./src/app');
+const { loadPromotionsFile } = require('./src/billing');
 
 const env = process.env;
 const config = {
@@ -20,12 +21,16 @@ const config = {
   secureCookies: env.COOKIE_SECURE === '1', // set when serving over HTTPS
   trustProxy: env.TRUST_PROXY === '1', // set when behind a reverse proxy that sets X-Forwarded-For
   stripeWebhookSecret: env.STRIPE_WEBHOOK_SECRET || '',
+  stripeLinkStarter: env.STRIPE_LINK_STARTER || '',
   stripeLinkGrowth: env.STRIPE_LINK_GROWTH || '',
-  stripeLinkScale: env.STRIPE_LINK_SCALE || ''
+  stripeLinkPro: env.STRIPE_LINK_PRO || env.STRIPE_LINK_SCALE || '',
+  promotionsFile: env.PROMOTIONS_FILE || path.join(__dirname, 'promotions.json')
 };
 
 async function main() {
   if (config.dbFile !== ':memory:') fs.mkdirSync(path.dirname(config.dbFile), { recursive: true });
+  // Refuses to start if any promo code is broken or would price a plan below its floor.
+  config.promotions = loadPromotionsFile(config.promotionsFile);
   const db = openDb(config.dbFile);
   if (process.argv.includes('--seed')) {
     const result = await require('./src/seed').seedDemo(db);

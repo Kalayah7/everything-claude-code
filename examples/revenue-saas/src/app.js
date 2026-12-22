@@ -6,7 +6,7 @@ const path = require('node:path');
 const { HttpError, readBody, parseJson, sendJson, sendHtml, v, createRateLimiter } = require('./http');
 const { createAuth } = require('./auth');
 const { createEntities } = require('./entities');
-const { createBilling } = require('./billing');
+const { createBilling, planFor, hasFeature, cheapestPlanWith } = require('./billing');
 const { computeMetrics, nextActions } = require('./insights');
 const pages = require('./public-pages');
 
@@ -52,6 +52,7 @@ function createApp({ db, config = {} }) {
       body = parseJson(await readBody(req));
     }
 
+    if (route === 'GET /api/pricing') return sendJson(res, 200, billing.pricing({ promoCode: url.searchParams.get('promo') || '' }));
     if (route === 'POST /api/signup') return sendJson(res, 201, { ok: true }, { 'Set-Cookie': await auth.signup(body, clientIp(req)) });
     if (route === 'POST /api/login') return sendJson(res, 200, { ok: true }, { 'Set-Cookie': await auth.login(body, clientIp(req)) });
     if (route === 'POST /api/logout') return sendJson(res, 200, { ok: true }, { 'Set-Cookie': auth.logout(req) });
@@ -64,10 +65,21 @@ function createApp({ db, config = {} }) {
 
     if (route === 'GET /api/dashboard') {
       const data = loadOrgData(org);
-      return sendJson(res, 200, { metrics: computeMetrics(data), actions: nextActions(data) });
+      const metrics = computeMetrics(data);
+      let actions = nextActions(data);
+      // Locked features are left out of the response, not just hidden in the page. Each says which plan unlocks it.
+      const locked = {};
+      const lock = feature => { locked[feature] = cheapestPlanWith(feature).name; };
+      if (!hasFeature(org, 'forecast')) { metrics.weighted_forecast_cents = null; lock('forecast'); }
+      if (!hasFeature(org, 'source_report')) { metrics.lead_sources = null; lock('source_report'); }
+      let lockedActionCount = 0;
+      if (!hasFeature(org, 'next_actions')) { lockedActionCount = actions.length; actions = []; lock('next_actions'); }
+      return sendJson(res, 200, { plan: planFor(org).id, metrics, actions, locked, locked_action_count: lockedActionCount });
     }
 
-    if (route === 'GET /api/billing') return sendJson(res, 200, billing.summary(org, entities.usage(org)));
+    if (route === 'GET /api/billing') {
+      return sendJson(res, 200, billing.pricing({ org, usage: entities.usage(org), promoCode: url.searchParams.get('promo') || '' }));
+    }
 
     if (route === 'PATCH /api/org') {
       const cols = {};
@@ -98,7 +110,7 @@ function createApp({ db, config = {} }) {
     if (req.method === 'OPTIONS') { res.writeHead(204, cors); return res.end(); }
     const org = db.prepare('SELECT * FROM orgs WHERE form_key = ?').get(key);
     if (!org) return sendHtml(res, 404, pages.notFoundPage());
-    if (req.method === 'GET') return sendHtml(res, 200, pages.leadFormPage(org));
+    if (req.method === 'GET') return sendHtml(res, 200, pages.leadFormPage(org, { branded: !hasFeature(org, 'remove_branding') }));
     if (req.method !== 'POST') throw new HttpError(405, 'Method not allowed.');
 
     const wantsJson = String(req.headers['content-type'] || '').startsWith('application/json');
@@ -111,10 +123,10 @@ function createApp({ db, config = {} }) {
     } catch (err) {
       if (!(err instanceof HttpError)) throw err;
       if (wantsJson) return sendJson(res, err.status, { error: err.message }, cors);
-      return sendHtml(res, err.status, pages.leadFormPage(org, { error: err.message, values }));
+      return sendHtml(res, err.status, pages.leadFormPage(org, { error: err.message, values, branded: !hasFeature(org, 'remove_branding') }));
     }
     if (wantsJson) return sendJson(res, 201, { ok: true }, cors);
-    return sendHtml(res, 201, pages.leadThanksPage(org));
+    return sendHtml(res, 201, pages.leadThanksPage(org, !hasFeature(org, 'remove_branding')));
   }
 
   function handleInvoicePage(res, token) {
@@ -122,7 +134,7 @@ function createApp({ db, config = {} }) {
     if (!invoice) return sendHtml(res, 404, pages.notFoundPage());
     const org = db.prepare('SELECT * FROM orgs WHERE id = ?').get(invoice.org_id);
     const contact = invoice.contact_id ? db.prepare('SELECT * FROM contacts WHERE id = ?').get(invoice.contact_id) : null;
-    return sendHtml(res, 200, pages.invoicePage(org, { ...invoice, items: JSON.parse(invoice.items) }, contact));
+    return sendHtml(res, 200, pages.invoicePage(org, { ...invoice, items: JSON.parse(invoice.items) }, contact, !hasFeature(org, 'remove_branding')));
   }
 
   return async function handler(req, res) {

@@ -21,6 +21,11 @@ function kpi(label, value, sub, subClass = '') {
     h('div', { class: `sub ${subClass}` }, sub));
 }
 
+// Shown in place of a feature the workspace's plan does not include.
+function lockedNote(text, planName) {
+  return h('div', { class: 'locked' }, h('p', {}, text), h('a', { class: 'button small primary', href: '#/settings' }, `Upgrade to ${planName}`));
+}
+
 function bookedDelta(m) {
   const now = m.booked_this_month_cents;
   const before = m.booked_last_month_cents;
@@ -39,7 +44,7 @@ function revenueBars(rows) {
 }
 
 export async function dashboard(root) {
-  const { metrics: m, actions } = await api('GET', '/api/dashboard');
+  const { metrics: m, actions, locked, locked_action_count: waiting } = await api('GET', '/api/dashboard');
   const [delta, deltaClass] = bookedDelta(m);
   const pct = value => (value == null ? 'No data yet' : `${Math.round(value * 100)}%`);
 
@@ -49,7 +54,10 @@ export async function dashboard(root) {
       kpi('Booked this month', money(m.booked_this_month_cents), delta, deltaClass),
       kpi('Collected this month', money(m.collected_this_month_cents), 'Invoices marked paid'),
       kpi('Open pipeline', money(m.open_pipeline_cents), `${m.open_deals} open deal${m.open_deals === 1 ? '' : 's'}`),
-      kpi('Weighted forecast', money(m.weighted_forecast_cents), 'Pipeline x chance to close'),
+      locked.forecast
+        ? h('div', { class: 'kpi' }, h('div', { class: 'label' }, 'Weighted forecast'), h('div', { class: 'value muted' }, 'Locked'),
+          h('a', { class: 'sub', href: '#/settings' }, `Upgrade to ${locked.forecast} to see it`))
+        : kpi('Weighted forecast', money(m.weighted_forecast_cents), 'Pipeline x chance to close'),
       kpi('Win rate', pct(m.win_rate), m.avg_deal_cents == null ? 'Close a deal to see this'
         : `Avg deal ${money(m.avg_deal_cents)}, ${m.avg_cycle_days} days to close`),
       kpi('Unpaid invoices', money(m.outstanding_cents), m.overdue_cents ? `${money(m.overdue_cents)} overdue` : 'Nothing overdue',
@@ -57,7 +65,11 @@ export async function dashboard(root) {
     h('div', { class: 'two-col' },
       h('section', { class: 'card' },
         h('h2', {}, 'Do these next'),
-        actions.length
+        locked.next_actions
+          ? lockedNote(waiting
+            ? `You have ${waiting} action${waiting === 1 ? '' : 's'} waiting that could bring in money, like overdue invoices and new leads.`
+            : 'Get a daily list of the actions most likely to bring in money.', locked.next_actions)
+          : actions.length
           ? h('ul', { class: 'actions' }, actions.map(a => {
             const meta = ACTION_META[a.type];
             return h('li', {},
@@ -71,7 +83,8 @@ export async function dashboard(root) {
         h('section', { class: 'card' }, h('h2', {}, 'Booked revenue, last 6 months'), revenueBars(m.revenue_by_month)),
         h('section', { class: 'card' },
           h('h2', {}, 'Where customers come from'),
-          h('div', { class: 'table-wrap' }, h('table', {},
+          locked.source_report ? lockedNote('See which lead sources turn into paying customers, so you spend where it pays.', locked.source_report)
+          : h('div', { class: 'table-wrap' }, h('table', {},
             h('thead', {}, h('tr', {}, h('th', {}, 'Source'), h('th', { class: 'num' }, 'Leads'),
               h('th', { class: 'num' }, 'Customers'), h('th', { class: 'num' }, 'Won'))),
             h('tbody', {}, m.lead_sources.length

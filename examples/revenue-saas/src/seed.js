@@ -13,6 +13,9 @@ async function seedDemo(db) {
   if (db.prepare('SELECT 1 FROM users WHERE email = ?').get(DEMO.email)) return { created: false, ...DEMO };
   await createAuth(db).signup({ org_name: 'Demo Studio', name: 'Demo Owner', email: DEMO.email, password: DEMO.password }, 'seed');
   const org = db.prepare('SELECT o.* FROM orgs o JOIN users u ON u.org_id = o.id WHERE u.email = ?').get(DEMO.email);
+  // The demo shows every feature, so it is on the top plan.
+  db.prepare("UPDATE orgs SET plan = 'pro' WHERE id = ?").run(org.id);
+  org.plan = 'pro';
   const entities = createEntities(db);
   const backdate = (table, id, cols) => {
     const keys = Object.keys(cols);
