@@ -15,6 +15,10 @@ The workspace is `examples/fba-business/`. Follow `skills/fba-operations/SKILL.m
 2. **Online deals**: retailer clearance, coupon stacking, never open-box (it is not "new").
 3. **Local stores**: give the owner a short aisle plan (store, section, what to scan).
 
+While cash is under $150, use `ops/first-30-dollars.md`: local and online clearance first, wholesale
+later. Look for needed, repeat-bought items priced on Amazon at 3 times cost or more, with 50+ sales a
+month and few sellers. Use `fba.js max-cost` to give the owner a top price for each item.
+
 Good first products are small, light, sturdy and sell for about $20 to $50. Skip anything
 fragile, liquid, expiring, battery-powered, oversized, worn on the body, or for babies until the
 business has a track record.

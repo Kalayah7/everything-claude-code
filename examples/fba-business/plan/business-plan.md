@@ -17,21 +17,32 @@ else, tell `/fba start` and the staff will adapt.
 | Profit per unit | $4.00 |
 | Cost per unit, delivered to Amazon | $10.00 |
 | Time from buying stock to having the money back | 45 days |
-| Overhead (seller plan, supplies, software) | $60 a month |
+| Overhead (seller plan, supplies, software) | $60 a month, once on the Professional plan |
 | **Units needed for $1,000 a month** | **about 265 (9 a day)** |
 | **Cash tied up in stock at that level** | **about $4,000** |
 
-If every dollar of profit buys more stock:
+## Starting from $30
 
-| Starting cash | Months to $1,000 a month | Adding $200 a month |
-|---|---|---|
-| $500 | about 13 | about 8 |
-| $1,000 | about 8 | about 6 |
-| $2,000 | about 5 | about 4 |
+The owner's plan: buy with $30, put 60 to 70% of profit back into stock (65% in the config), add
+money once sales prove it works, then buy every week.
 
-Add 1 to 2 months for setup. This is arithmetic, not a forecast: finding enough good products is the
-real limit, and you take no pay while growing. Many sellers lose money.
-Run `node scripts/fba.js plan --cash <yours>` for your own version.
+| Starting cash, 65% of profit reinvested | Nothing added | Adding $100 a month | Adding $200 a month |
+|---|---|---|---|
+| $30 | about 41 months | about 15 | about 11 |
+| $500 | about 18 | about 12 | about 9 |
+| $1,000 | about 11 | about 9 | about 7 |
+
+Months until profit runs at $1,000 a month, using the assumptions above. Add 1 to 2 months for
+setup. This is arithmetic, not a forecast: finding enough good products is the real limit, and many
+sellers lose money. Run `node scripts/fba.js plan --cash <yours> --add <monthly>` for your version.
+
+Under $150 the starter rules apply: one test may use all the cash, but it must return 50% or more
+after every fee. That is a real chance of losing the whole $30, which the owner has accepted.
+Stay on the Individual plan ($0.99 per item) until about $500 in stock money, then switch to
+Professional and set `perItemFee` to 0 in `fba.config.json`.
+
+**Weekly flips** come from overlapping purchases. One batch takes about 4 to 8 weeks to go from
+store to bank; buying a new batch each week later means one pays out most weeks.
 
 ## Milestones
 1. Account approved, 20 practice checks done

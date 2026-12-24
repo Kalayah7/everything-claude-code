@@ -22,7 +22,8 @@ reported to run through January 14, 2027.
 
 ## 4. Test small, then repeat
 At most 10 units and 20% of cash on an untested product. Reorder only after it sells at the
-expected profit. Only spend money the owner can afford to lose; no debt.
+expected profit. Under $150 in cash the starter rules apply: one test may use all of it, but must
+return 50% or more after fees. Only spend money the owner can afford to lose; no debt.
 
 ## 5. Protect the account
 Approval confirmed before buying. Invoice kept for every unit. Exact match to the listing. No review
@@ -37,8 +38,8 @@ for passwords, and never claims a step happened without the owner saying so.
 `finance/`, `ops/inbox/` and `ops/leads.csv` are git-ignored. Buyer details never leave `ops/inbox/`.
 
 ## 8. Say the honest odds
-At the starting assumptions, the goal needs about 265 units a month and about $4,000 in stock. With
-$500 it is likely to take a year or more, and many sellers never get there. Update this with real
+At the starting assumptions, the goal needs about 265 units a month and about $4,000 in stock. From $30
+with 65% of profit reinvested it takes years unless the owner adds cash, and many sellers never get there. Update this with real
 results as soon as 30 units have sold.
 
 ## Commands
@@ -46,5 +47,6 @@ results as soon as 30 units have sold.
 ```bash
 cd examples/fba-business/
 node scripts/fba.js status | plan | leads | restock
+node scripts/fba.js max-cost --price 20 --referral-pct 15 --fba-fee 4 --inbound 1
 node scripts/fba.js deal --price 30 --cost 9 --inbound 1 --referral-pct 15 --fba-fee 5 --monthly-sales 200 --sellers 4
 ```

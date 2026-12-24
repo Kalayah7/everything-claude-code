@@ -159,30 +159,59 @@ function goalStatus(sales, expenses, date, goal) {
   return { week, month, weekMet, monthMet, met: weekMet || monthMet };
 }
 
+/** Under `starter.belowCash` one test may use all the cash, but it must earn a higher return. */
+function rulesFor(config, cash) {
+  const { belowCash, maxShareOfCash, minRoi } = config.starter;
+  return cash < belowCash ? { ...config.buyRules, maxShareOfCash, minRoi } : config.buyRules;
+}
+
+/** What is left of one sale after every cost except the product itself and getting it to Amazon. */
+function afterFees(price, pct, fbaFee, config) {
+  return price
+    - Math.max(price * pct / 100, config.fees.minReferralFee)
+    - fbaFee * (1 + config.fees.fuelSurchargeRate)
+    - config.fees.perItemFee
+    - price * config.buyRules.returnsAllowanceRate;
+}
+
+function referralPct(value, label) {
+  const pct = num(value, label);
+  if (pct < 1 || pct > 50) throw new Error(`${label}: write 15 for 15% (got ${pct})`);
+  return pct;
+}
+
+/** The most to pay in the store for one unit and still pass the profit, ROI and price-drop rules. */
+function maxCost(item, config, cash = config.startingCash) {
+  const rules = rulesFor(config, cash);
+  const price = num(item.price, 'price');
+  const pct = referralPct(item.referral_pct, 'referral_pct');
+  const fbaFee = num(item.fba_fee, 'fba_fee');
+  const extras = num(item.inbound, 'inbound') + (isBlank(item.prep) ? 0 : num(item.prep, 'prep'));
+  const left = afterFees(price, pct, fbaFee, config);
+  const landed = Math.min(left - rules.minProfitPerUnit, left / (1 + rules.minRoi),
+    afterFees(price * (1 - rules.priceDropTest), pct, fbaFee, config), cash * rules.maxShareOfCash);
+  return Math.max(0, Math.floor((landed - extras) * 100 + 1e-6) / 100);
+}
+
 /**
  * Score one buying lead. BUY needs real fees, a pass on every rule and confirmed eligibility.
  * PASS ON IT = the numbers fail. CHECK FIRST = the numbers work but something is unconfirmed.
  */
 function evaluateDeal(lead, config, cash = config.startingCash) {
-  const rules = config.buyRules;
+  const rules = rulesFor(config, cash);
   const at = lead.name || lead.asin || 'deal';
   const price = num(lead.price, `${at} price`);
   const cost = num(lead.cost, `${at} cost`);
   if (price <= 0 || cost <= 0) throw new Error(`${at}: price and cost must be more than 0`);
   const inbound = num(lead.inbound, `${at} inbound (shipping to Amazon plus placement fee, per unit)`);
   const prep = isBlank(lead.prep) ? 0 : num(lead.prep, `${at} prep`);
-  const pct = num(lead.referral_pct, `${at} referral_pct`);
-  if (pct < 1 || pct > 50) throw new Error(`${at} referral_pct: write 15 for 15% (got ${pct})`);
+  const pct = referralPct(lead.referral_pct, `${at} referral_pct`);
   const fbaFee = num(lead.fba_fee, `${at} fba_fee`);
   const monthlySales = num(lead.monthly_sales, `${at} monthly_sales`);
   const sellers = num(lead.sellers, `${at} sellers`);
 
   const landed = cost + inbound + prep;
-  const profitAt = p => p
-    - Math.max(p * pct / 100, config.fees.minReferralFee)
-    - fbaFee * (1 + config.fees.fuelSurchargeRate)
-    - p * rules.returnsAllowanceRate
-    - landed;
+  const profitAt = p => afterFees(p, pct, fbaFee, config) - landed;
 
   const profit = profitAt(price);
   const roi = profit / landed;
@@ -256,19 +285,24 @@ function goalPlan(sales, config) {
     cashInStock: Math.ceil(unitsPerMonth * costPerUnit * a.cashCycleDays / 30) };
 }
 
-/** Months until monthly profit reaches the goal if every dollar of profit buys more stock. */
-function monthsToGoal(cash, plan, config, addedPerMonth = 0, limit = 36) {
+/**
+ * Months until monthly profit reaches the goal when `reinvestRate` of profit buys more stock.
+ * Small sellers pay a fee per item; from `professionalPlanAtCash` they pay monthly overhead instead.
+ */
+function monthsToGoal(cash, plan, config, addedPerMonth = 0, limit = 60) {
   if (!plan.reachable) return null;
-  const perDollar = (plan.netPerUnit / plan.costPerUnit) * (30 / config.assumptions.cashCycleDays);
+  const turns = 30 / config.assumptions.cashCycleDays / plan.costPerUnit;
   let working = cash;
   for (let month = 1; month <= limit; month++) {
-    const profit = working * perDollar - config.monthlyOverhead;
+    const small = working < config.starter.professionalPlanAtCash;
+    const profit = small ? working * turns * (plan.netPerUnit - config.fees.perItemFee)
+      : working * turns * plan.netPerUnit - config.monthlyOverhead;
     if (profit >= config.goal.monthlyNetTarget) return month;
-    working += profit + addedPerMonth;
+    working += (profit > 0 ? profit * config.reinvestRate : profit) + addedPerMonth;
     if (working <= 0) return null;
   }
   return null;
 }
 
 module.exports = { HEADERS, round2, num, parseDate, weekOf, monthOf, parseCsv, normalizeSales, normalizeExpenses,
-  summarize, goalStatus, evaluateDeal, restock, goalPlan, monthsToGoal };
+  summarize, goalStatus, maxCost, evaluateDeal, restock, goalPlan, monthsToGoal };

@@ -17,6 +17,9 @@ Fees come from Amazon's Revenue Calculator for that exact product, on the day of
 Never use a fee from memory, a blog, or a similar product. If the calculator already includes the
 fuel surcharge, the script's extra 3.5% makes the answer slightly cautious; leave it.
 
+- Shopping in a store: `fba.js max-cost` gives the most to pay for one unit.
+- The script adds the Individual plan's $0.99 item fee. Do not add it again under `--prep`.
+
 ## Then use judgment on what the script cannot see
 
 - **Price history**: is today's price normal, or a spike? Use the 90-day low-to-average price, not

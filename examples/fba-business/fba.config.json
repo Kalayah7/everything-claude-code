@@ -3,10 +3,12 @@
   "ownerHoursPerWeek": 6,
   "taxReserveRate": 0.25,
   "monthlyOverhead": 60,
-  "startingCash": 500,
+  "startingCash": 30,
+  "reinvestRate": 0.65,
   "fees": {
     "fuelSurchargeRate": 0.035,
-    "minReferralFee": 0.3
+    "minReferralFee": 0.3,
+    "perItemFee": 0.99
   },
   "buyRules": {
     "minProfitPerUnit": 3,
@@ -17,6 +19,12 @@
     "maxDaysToSell": 45,
     "maxTestUnits": 10,
     "maxShareOfCash": 0.2
+  },
+  "starter": {
+    "belowCash": 150,
+    "maxShareOfCash": 1,
+    "minRoi": 0.5,
+    "professionalPlanAtCash": 500
   },
   "restock": {
     "velocityWindowDays": 30,

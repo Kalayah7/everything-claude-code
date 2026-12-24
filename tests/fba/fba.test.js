@@ -65,8 +65,8 @@ t('only verified money counts and either target meets the goal', () => {
   assert.strictEqual(lib.goalStatus(make('300', 'yes'), [{ date: '2026-12-22', amount: 1 }], '2026-12-24', goal).met, false);
 });
 t('deal math includes surcharge, returns and landed cost', () => {
-  const d = deal();
-  assert.strictEqual(d.profit, lib.round2(30 - 4.5 - 5.175 - 0.9 - 10));
+  const d = deal({}, 500);
+  assert.strictEqual(d.profit, lib.round2(30 - 4.5 - 5.175 - 0.99 - 0.9 - 10));
   assert.strictEqual(d.verdict, 'BUY');
   assert.strictEqual(d.testUnits, 10);
 });
@@ -77,8 +77,22 @@ t('deal gates: eligibility, Amazon, thin profit, slow, cash', () => {
   assert.strictEqual(deal({ amazon_selling: 'yes' }).verdict, 'PASS ON IT');
   assert.strictEqual(deal({ cost: '17' }).verdict, 'PASS ON IT');
   assert.strictEqual(deal({ monthly_sales: '10' }).verdict, 'PASS ON IT');
-  assert.strictEqual(deal({}, 30).verdict, 'PASS ON IT');
-  assert.strictEqual(deal({}, 100).testUnits, 2);
+  assert.strictEqual(deal({}, 9).verdict, 'PASS ON IT');
+  assert.strictEqual(deal({}, 200).testUnits, 4);
+});
+t('starter cash: one test may use it all, but needs a higher return', () => {
+  assert.deepStrictEqual([deal({}, 30).verdict, deal({}, 30).testUnits], ['BUY', 3]);
+  const thin = { cost: '12' };
+  assert.strictEqual(deal(thin, 30).verdict, 'PASS ON IT');
+  assert.strictEqual(deal(thin, 1000).verdict, 'BUY');
+});
+t('max cost is the exact edge of a BUY', () => {
+  for (const [price, cash] of [['15', 30], ['30', 30], ['30', 1000]]) {
+    const most = lib.maxCost({ ...LEAD, price }, CONFIG, cash);
+    assert.strictEqual(deal({ price, cost: String(most) }, cash).verdict, 'BUY');
+    assert.strictEqual(deal({ price, cost: String(most + 0.02) }, cash).verdict, 'PASS ON IT');
+  }
+  assert.strictEqual(lib.maxCost({ ...LEAD, price: '9' }, CONFIG, 30), 0);
 });
 t('deal refuses missing fees and 0.15 written for 15%', () => {
   assert.throws(() => deal({ fba_fee: '' }), /fba_fee/);
@@ -100,8 +114,9 @@ t('plan uses assumptions, then real rates, and flags losses', () => {
   const loss = lib.normalizeSales([sale({ units: '30', gross: '100' })], INVENTORY);
   assert.deepStrictEqual([lib.goalPlan(loss, CONFIG).real, lib.goalPlan(loss, CONFIG).reachable], [true, false]);
   assert.strictEqual(lib.monthsToGoal(4000, p, CONFIG), 1);
+  assert.ok(lib.monthsToGoal(1000, p, { ...CONFIG, reinvestRate: 1 }) < lib.monthsToGoal(1000, p, CONFIG));
   assert.ok(lib.monthsToGoal(1000, p, CONFIG) > lib.monthsToGoal(1000, p, CONFIG, 300));
-  assert.strictEqual(lib.monthsToGoal(100, p, CONFIG), null);
+  assert.strictEqual(lib.monthsToGoal(0, p, CONFIG), null);
 });
 t('CLI: init keeps existing files; every report runs', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fba-'));

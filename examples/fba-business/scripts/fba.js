@@ -8,6 +8,8 @@
  *   node scripts/fba.js leads [--cash N]          score every lead in ops/leads.csv
  *   node scripts/fba.js deal --price N --cost N --inbound N --referral-pct N --fba-fee N
  *        --monthly-sales N --sellers N [--prep N] [--amazon-selling no] [--eligible yes] [--invoice yes]
+ *   node scripts/fba.js max-cost --price N --referral-pct N --fba-fee N --inbound N [--cash N]
+ *                                                 the most to pay for one unit
  *   node scripts/fba.js restock [--date D]        what to reorder, what is stuck
  */
 
@@ -87,16 +89,16 @@ function plan(root, config, cash, add) {
   if (!p.reachable) return `${head}\nEach unit is losing money. Stop buying and fix that first; more volume makes it worse.`;
   const line = c => {
     const n = lib.monthsToGoal(c, p, config, add);
-    return `  start with ${usd(c)}: ${n ? `about ${n} month${n === 1 ? '' : 's'}` : 'not within 3 years'}`;
+    return `  start with ${usd(c)}: ${n ? `about ${n} month${n === 1 ? '' : 's'}` : 'not within 5 years'}`;
   };
-  const cashes = [...new Set([cash, 500, 1000, 2000, p.cashInStock + 100])].sort((a, b) => a - b);
+  const cashes = [...new Set([cash, 500, 1000, 2000])].sort((a, b) => a - b);
   return [
     head,
     `To net ${usd(config.goal.monthlyNetTarget)} a month after ${usd(config.monthlyOverhead)} overhead:`,
     `  ${p.unitsPerMonth} units a month (about ${p.unitsPerDay} a day)`,
     `  about ${usd(p.cashInStock)} tied up in stock (money comes back after ~${config.assumptions.cashCycleDays} days)`,
     '',
-    `Months to reach it if ALL profit buys more stock${add ? ` and you add ${usd(add)} a month` : ''}:`,
+    `Months to reach it if ${config.reinvestRate * 100}% of profit buys more stock${add ? ` and you add ${usd(add)} a month` : ''}:`,
     ...cashes.map(line),
     'Add 1 to 2 months up front for account approval, the first shipment and the first payout.',
     'This is arithmetic, not a promise. It assumes you can find enough good products every month.'
@@ -154,8 +156,12 @@ function run(argv, root = ROOT, today = new Date().toISOString().slice(0, 10)) {
     case 'plan': return plan(root, config, cash, flags.add === undefined ? 0 : lib.num(flags.add, '--add'));
     case 'leads': return leads(root, config, cash);
     case 'deal': return showDeal(lib.evaluateDeal(flags, config, cash));
+    case 'max-cost': {
+      const most = lib.maxCost(flags, config, cash);
+      return most > 0 ? `Pay at most ${usd(most)} for one unit` : 'No price works. Skip it.';
+    }
     case 'restock': return restock(root, config, date);
-    default: throw new Error('Commands: init, status, plan, leads, deal, restock');
+    default: throw new Error('Commands: init, status, plan, leads, deal, max-cost, restock');
   }
 }
 
