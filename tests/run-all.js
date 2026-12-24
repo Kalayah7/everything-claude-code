@@ -16,7 +16,8 @@ const testFiles = [
   'hooks/hooks.test.js',
   'company/company.test.js',
   'studio/studio.test.js',
-  'advisor/advisor.test.js'
+  'advisor/advisor.test.js',
+  'fba/fba.test.js'
 ];
 
 console.log('╔══════════════════════════════════════════════════════════╗');

@@ -108,6 +108,7 @@ everything-claude-code/
 |   |-- company-*.md         # AI company team (see "AI Company" below)
 |   |-- studio-*.md          # Faith studio team (see "Faith Studio" below)
 |   |-- financial-advisor.md, finance-*.md  # Personal financial advisor team (see "Financial Advisor" below)
+|   |-- fba-*.md             # Amazon FBA staff (see "Amazon FBA Business" below)
 |
 |-- skills/           # Workflow definitions and domain knowledge
 |   |-- coding-standards/           # Language best practices
@@ -123,6 +124,7 @@ everything-claude-code/
 |   |-- ai-company-operations/      # Operating rules for the AI company agents
 |   |-- faith-studio-operations/    # Operating rules for the faith studio agents
 |   |-- personal-finance-advising/  # Rules for the financial advisor agents
+|   |-- fba-operations/             # Operating rules for the Amazon FBA staff
 |
 |-- commands/         # Slash commands for quick execution
 |   |-- tdd.md              # /tdd - Test-driven development
@@ -139,6 +141,7 @@ everything-claude-code/
 |   |-- company.md          # /company - Run the AI company
 |   |-- studio.md           # /studio - Run the faith studio
 |   |-- advisor.md          # /advisor - Run your personal financial advisor
+|   |-- fba.md              # /fba - Run your Amazon FBA staff
 |
 |-- rules/            # Always-follow guidelines (copy to ~/.claude/rules/)
 |   |-- security.md         # Mandatory security checks
@@ -182,6 +185,7 @@ everything-claude-code/
 |   |-- ai-company/         # AI company workspace (plan, site, playbooks, revenue tracker)
 |   |-- faith-studio/       # Faith studio workspace (journals, PDF builder, plan, revenue tracker)
 |   |-- financial-advisor/  # Planning engine: budget, debt payoff, goals, retirement, check-ins
+|   |-- fba-business/       # Amazon FBA workspace (deal checker, restock planner, profit tracker)
 |
 |-- mcp-configs/      # MCP server configurations
 |   |-- mcp-servers.json    # GitHub, Supabase, Vercel, Railway, etc.
@@ -298,6 +302,35 @@ employer match, high-interest debt, full emergency fund, goals, then retirement.
 milestone it gives a date, and for each goal that is behind it shows what would close the gap.
 Your profile and check-ins are git-ignored. Educational planning, not tax, legal, or
 individualized investment advice.
+
+---
+
+## Amazon FBA Business
+
+A staff of 8 agents that helps one owner run an Amazon FBA store toward $300 a week or $1,000 a
+month in verified net profit. Run it with:
+
+```
+/fba start
+/fba weekly
+/fba check "price $30, cost $9, FBA fee $5"
+```
+
+| Agent | Role |
+|-------|------|
+| `fba-manager` | Owns the goal, weekly plan and the owner's task list |
+| `fba-sourcer` | Product leads and wholesale supplier contacts |
+| `fba-deal-analyst` | Profit after all fees, ROI, test quantity; **can block a buy** |
+| `fba-compliance` | Approvals, authenticity, account health, claims; **can block anything** |
+| `fba-inventory` | Reorders, slow stock, prep and shipment checklists |
+| `fba-listing-pricing` | Price floors, Buy Box, listings, ads |
+| `fba-customer-care` | Reply drafts, returns, feedback |
+| `fba-finance` | Books and verified profit vs. goal |
+
+The workspace is [`examples/fba-business/`](examples/fba-business/). Start with
+[`OWNER-TODO.md`](examples/fba-business/OWNER-TODO.md); the honest odds are in the
+[business plan](examples/fba-business/plan/business-plan.md). The staff never signs in to Amazon or
+spends money.
 
 ---
 

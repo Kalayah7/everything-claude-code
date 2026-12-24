@@ -1,0 +1,4 @@
+# Private business data. Never commit.
+finance/
+ops/inbox/
+ops/leads.csv

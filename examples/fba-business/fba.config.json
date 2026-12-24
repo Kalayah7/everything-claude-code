@@ -1,0 +1,33 @@
+{
+  "goal": { "weeklyNetTarget": 300, "monthlyNetTarget": 1000 },
+  "ownerHoursPerWeek": 6,
+  "taxReserveRate": 0.25,
+  "monthlyOverhead": 60,
+  "startingCash": 500,
+  "fees": {
+    "fuelSurchargeRate": 0.035,
+    "minReferralFee": 0.3
+  },
+  "buyRules": {
+    "minProfitPerUnit": 3,
+    "minRoi": 0.3,
+    "priceDropTest": 0.1,
+    "returnsAllowanceRate": 0.03,
+    "minMonthlySales": 50,
+    "maxDaysToSell": 45,
+    "maxTestUnits": 10,
+    "maxShareOfCash": 0.2
+  },
+  "restock": {
+    "velocityWindowDays": 30,
+    "defaultLeadDays": 21,
+    "targetCoverDays": 45,
+    "slowCoverDays": 90
+  },
+  "assumptions": {
+    "netPerUnit": 4,
+    "costPerUnit": 10,
+    "cashCycleDays": 45,
+    "minUnitsForRealRates": 30
+  }
+}
